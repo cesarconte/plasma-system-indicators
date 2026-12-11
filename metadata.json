@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "yugurta@gmail.com",
+                "Name": "Cesar"
+            }
+        ],
+        "Category": "System Services",
+        "Description": "System status indicators for the Plasma top panel: passwordless sudo/login alerts, screen recording, remote session, reminders, night light, do not disturb and stay awake. Inactive icons stay hidden until hovered. Made for CachyOS and KDE Plasma 6.",
+        "Description[es]": "Indicadores de estado del sistema para el panel superior de Plasma: alertas de sudo/login sin contraseña, grabación de pantalla, sesión remota, recordatorios, luz nocturna, no molestar y mantener despierto. Los iconos inactivos permanecen ocultos hasta pasar el ratón por encima. Hecho para CachyOS y KDE Plasma 6.",
+        "EnabledByDefault": true,
+        "Icon": "notifications-disabled-symbolic",
+        "Id": "org.cesar.systemindicators",
+        "Name": "System Indicators",
+        "Name[es]": "Indicadores del sistema",
+        "Version": "1.0.0",
+        "Website": "https://github.com/cesarconte/plasma-system-indicators"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "false"
+}

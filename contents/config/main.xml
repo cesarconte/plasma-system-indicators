@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="alwaysShow" type="Bool">
+      <label>Mostrar siempre los indicadores inactivos sin esperar al hover.</label>
+      <default>false</default>
+    </entry>
+    <entry name="showPasswordlessSudo" type="Bool">
+      <label>Indicador de sudo sin contraseña.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showPasswordlessLogin" type="Bool">
+      <label>Indicador de inicio de sesión sin contraseña (autologin).</label>
+      <default>true</default>
+    </entry>
+    <entry name="showScreenRecording" type="Bool">
+      <label>Indicador de grabación de pantalla (Spectacle).</label>
+      <default>true</default>
+    </entry>
+    <entry name="showRemoteSession" type="Bool">
+      <label>Indicador de sesión remota (SSH/RDP/VNC/KRDP).</label>
+      <default>true</default>
+    </entry>
+    <entry name="showReminder" type="Bool">
+      <label>Indicador de recordatorios pendientes.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showNightLight" type="Bool">
+      <label>Indicador de luz nocturna (Night Light de KWin).</label>
+      <default>true</default>
+    </entry>
+    <entry name="showDnd" type="Bool">
+      <label>Indicador de no molestar (notificaciones).</label>
+      <default>true</default>
+    </entry>
+    <entry name="showStayAwake" type="Bool">
+      <label>Indicador de mantener despierto (inhibidor de inactividad).</label>
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>
