@@ -29,11 +29,10 @@ PlasmoidItem {
 
     Plasmoid.status: PlasmaCore.Types.PassiveStatus
     Plasmoid.icon: "notifications-disabled-symbolic"
-    // Tooltip por icono: al pasar el ratón sobre un icono concreto, el título
-    // es su nombre y el subtítulo su estado + qué hará el clic. Sin hover
-    // sobre ninguno, se muestra el resumen general del widget.
-    toolTipMainText: root.hoveredSlot ? root.hoveredSlot.name : i18n("Indicadores del sistema")
-    toolTipSubText: root.hoveredSlot ? root.hoveredSlot.tip : root.summaryText
+    // Tooltip por icono: cada slot lleva su propio PlasmaCore.ToolTipArea
+    // (ver CompactRepresentation.qml), el mecanismo nativo de Plasma. No se
+    // usa el toolTip* de todo el applet para que no compita con él: el
+    // resumen general queda solo en Accessible.description.
 
     // --- Configuración (ajustes del widget) ----------------
     readonly property bool cfgAlwaysShow: Plasmoid.configuration.alwaysShow
@@ -75,13 +74,6 @@ PlasmoidItem {
 
     // --- Revelado al hover (120 ms de retención) -------------------------------
     property bool hoverHeld: false
-    // Icono bajo el ratón (su Item): el tooltip lee en vivo su `name` y su
-    // `tip`, así el texto se actualiza si cambia el estado. El tooltip en sí
-    // es una ventana flotante propia (IconTooltip.qml): el tooltip nativo
-    // del applet no se dispara cuando los hijos capturan el hover.
-    property var hoveredSlot: null
-    property var pendingTipSlot: null
-    property var tipDialog: null
     readonly property bool revealed: cfgAlwaysShow || hoverHeld
 
     Timer {
@@ -97,49 +89,6 @@ PlasmoidItem {
             hoverHeld = true;
         } else {
             hideTimer.restart();
-        }
-    }
-
-    Timer {
-        id: tipTimer
-        interval: 450
-        repeat: false
-        onTriggered: {
-            if (root.pendingTipSlot && root.tipDialog) {
-                root.tipDialog.showFor(root.pendingTipSlot);
-            }
-        }
-    }
-
-    function hoverIcon(slot) {
-        hoveredSlot = slot;
-        pendingTipSlot = slot;
-        if (tipDialog && tipDialog.visible) {
-            // Ya visible: se reposiciona al nuevo icono sin retardo.
-            tipDialog.showFor(slot);
-        } else {
-            tipTimer.restart();
-        }
-    }
-
-    function unhoverIcon(slot) {
-        if (hoveredSlot === slot) {
-            hoveredSlot = null;
-        }
-        if (pendingTipSlot === slot) {
-            pendingTipSlot = null;
-        }
-        tipTimer.stop();
-        if (tipDialog) {
-            tipDialog.hideFor(slot);
-        }
-    }
-
-    function dismissTip() {
-        pendingTipSlot = null;
-        tipTimer.stop();
-        if (tipDialog) {
-            tipDialog.hideFor(null);
         }
     }
 
@@ -164,9 +113,15 @@ PlasmoidItem {
     }
 
     readonly property int activeCount: shownCount(false)
-    readonly property real compactWidth: revealed
-        ? shownCount(true) * slotWidth
-        : Math.max(activeCount * slotWidth, peekWidth)
+    // Ancho ASIGNADO en el panel: siempre el colapsado (solo activos, o la
+    // franja `peek`), sin depender de `revealed`. La fila visual se ancla a
+    // la derecha, junto al reloj, y al revelar crece hacia la izquierda
+    // (como en Omarchy) dibujándose sobre el hueco vacío que queda a la
+    // izquierda del widget (el spacer del panel): el panel no reasigna
+    // anchos, así que el reloj no se desplaza ni deja su sitio centrado, y
+    // el icono activo queda pegado a él. El ancho asignado solo cambia
+    // cuando un indicador pasa a estar activo/inactivo de forma permanente.
+    readonly property real compactWidth: Math.max(activeCount * slotWidth, peekWidth)
 
     // --- Ejecución del backend -------------------------------------------------
     readonly property string scriptPath: decodeURIComponent(Qt.resolvedUrl("../code/indicators.sh").toString().replace("file://", ""))
@@ -235,17 +190,14 @@ PlasmoidItem {
 
     // --- Acciones (clic en cada icono) ------------------------------------------
     function onPwSudoClicked() {
-        dismissTip();
         if (pwSudoActive) execBackend("pw-sudo-open");
     }
 
     function onPwLoginClicked() {
-        dismissTip();
         if (pwLoginActive) execBackend("pw-login-open");
     }
 
     function onRecordingClicked() {
-        dismissTip();
         // Spectacle no admite parada externa sin perder el archivo: al estar
         // grabando, se activa su widget flotante para terminar guardando.
         if (recordingActive) execBackend("rec-raise");
@@ -254,7 +206,6 @@ PlasmoidItem {
     }
 
     function onReminderClicked() {
-        dismissTip();
         execBackend(reminderCount > 0 ? "reminder-show" : "reminder-add");
         Qt.callLater(refreshAll);
     }
@@ -281,7 +232,7 @@ PlasmoidItem {
         Qt.callLater(refreshAll);
     }
 
-    // --- Resumen (tooltip del applet) --------------------------------------------
+    // --- Resumen (descripción accesible del applet) --------------------------------------------
     readonly property string summaryText: {
         const act = [];
         if (pwSudoActive) act.push(i18n("sudo sin contraseña"));
@@ -305,13 +256,6 @@ PlasmoidItem {
         }
     }
 
-    Component {
-        id: tipDialogComponent
-        IconTooltip {
-            launcher: root
-        }
-    }
-
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: i18n("Mostrar siempre los inactivos")
@@ -327,7 +271,6 @@ PlasmoidItem {
     ]
 
     Component.onCompleted: {
-        tipDialog = tipDialogComponent.createObject(root);
         // StayAwake y los recordatorios sobreviven al reinicio de plasmashell
         // (proceso inhibidor en segundo plano y timers systemd de usuario).
         refreshAll();

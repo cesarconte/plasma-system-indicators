@@ -2,10 +2,13 @@
 
 Indicadores de estado del sistema para la barra superior de Plasma 6
 (CachyOS): la sección que está justo a la izquierda del reloj, con iconos
-que solo aparecen al pasar el ratón por encima. Los inactivos ocupan 0 px
-y se revelan atenuados (opacidad 0,45) con 120 ms de retención; los activos
-se ven siempre a plena opacidad. Con todo inactivo queda una franja
-invisible como zona de hover.
+que solo aparecen al pasar el ratón por encima. La fila se ancla a la
+derecha, junto al reloj: el icono activo queda pegado a él y, al pasar el
+ratón, los inactivos se despliegan desde ahí hacia la izquierda —como en
+Omarchy— ocupando el hueco vacío a la izquierda del widget, sin cambiar su
+ancho asignado ni desplazar a los vecinos (el reloj mantiene su sitio
+centrado). Los inactivos se revelan atenuados (opacidad 0,45) con 120 ms de
+retención; los activos se ven siempre a plena opacidad.
 
 ![Widget colapsado: solo se ve el indicador activo, a la izquierda del reloj](docs/screenshot-collapsed.png)
 ![Widget revelado al pasar el ratón: los cinco iconos aparecen atenuados junto al reloj](docs/screenshot-expanded.png)
@@ -28,33 +31,29 @@ Design Icons / Font Awesome utilizados están cubiertos).
 
 ## Tooltips y accesibilidad
 
-Cada icono tiene su propio tooltip. El tooltip nativo del applet
-(`Plasmoid.toolTip*`) no llega a mostrarse cuando los hijos del panel
-capturan el hover con `MouseArea`, así que se implementa una ventana
-flotante propia (`contents/ui/IconTooltip.qml`, un `PlasmaCore.Dialog`):
-aparece a los 450 ms de pasar el ratón sobre un icono, con el **nombre del
-indicador como título** y la **descripción de su estado + qué hará el clic**
-como subtítulo (p. ej. «Luz nocturna — Activada: KWin está aplicando el
-filtro cálido… Haz clic para desactivarla temporalmente»). El texto se
-actualiza en vivo si cambia el estado mientras está visible, cambia de
-icono sin retardo al mover el ratón entre iconos, y se oculta al salir o
-al hacer clic en las acciones que abren otra ventana. Incluye datos útiles
-cuando existen: fichero del autologin, detalle de la sesión remota
-(IP/servicio), nº de recordatorios y hora del próximo.
+Cada icono tiene su propio tooltip nativo de Plasma
+(`PlasmaCore.ToolTipArea` por slot, el mismo mecanismo que el resto del
+panel): aparece a los 450 ms de pasar el ratón sobre un icono, con el
+**nombre del indicador como título** y la **descripción de su estado + qué
+hará el clic** como subtítulo (p. ej. «Luz nocturna — Activada: KWin está
+aplicando el filtro cálido… Haz clic para desactivarla temporalmente»).
+El texto se actualiza en vivo si cambia el estado mientras está visible, y
+se oculta al salir o al hacer clic. Incluye datos útiles cuando existen:
+fichero del autologin, detalle de la sesión remota (IP/servicio), nº de
+recordatorios y hora del próximo.
 
 Para lectores de pantalla y teclado, cada icono clicable es un botón
 accesible (`Accessible.Button`, nombre con su estado activado/desactivado
 y descripción = el mismo texto del tooltip), admite `press action` y, tras
 hacer clic, gana el foco con anillo visible y acepta Intro/Espacio. El
-indicador de sesión remota (no clicable) es texto estático accesible. Sin
-hover sobre ningún icono, el tooltip del widget muestra un resumen de los
-indicadores activos.
+indicador de sesión remota (no clicable) es texto estático accesible. La
+descripción accesible del widget resume los indicadores activos.
 
 ## Archivos
 
 - `contents/ui/main.qml` — estado, polls al backend, toggles, tooltip.
-- `contents/ui/CompactRepresentation.qml` — los 8 iconos, revelado al hover.
-- `contents/ui/IconTooltip.qml` — ventana flotante de tooltip por icono.
+- `contents/ui/CompactRepresentation.qml` — los 8 iconos, revelado al hover
+  y tooltip nativo por icono (`PlasmaCore.ToolTipArea`).
 - `contents/ui/ConfigGeneral.qml` + `contents/config/main.xml` — ajustes:
   `alwaysShow` y qué indicadores mostrar.
 - `contents/code/indicators.sh` — backend en shell (status-fast/slow/sudo,

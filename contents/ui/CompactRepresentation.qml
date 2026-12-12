@@ -21,7 +21,10 @@ Item {
         || Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
     visible: true
-    clip: true
+    // Sin clip: la fila revelada sobresale por la izquierda del rectángulo
+    // asignado (ver `compactWidth` en main.qml), ocupando el hueco vacío
+    // del spacer anterior en vez de desplazar a los vecinos.
+    clip: false
     Layout.minimumWidth: Kirigami.Units.iconSizes.small
     Layout.minimumHeight: Kirigami.Units.iconSizes.small
     Layout.fillHeight: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
@@ -35,24 +38,31 @@ Item {
         NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
 
-    // Franja invisible de 8 px: con todo inactivo es la única zona de hover
-    // posible.
-    HoverHandler {
-        id: areaHover
-        onHoveredChanged: {
-            if (compactRoot.launcher) {
-                compactRoot.launcher.setAreaHovered(hovered);
-            }
-        }
-    }
-
     Accessible.role: Accessible.Grouping
     Accessible.name: i18n("Indicadores del sistema")
     Accessible.description: launcher ? launcher.summaryText : ""
 
+    // La fila se ancla a la derecha, junto al reloj: colapsada coincide con
+    // el rectángulo asignado; revelada sobresale por la izquierda (sin clip
+    // en la raíz) sobre el hueco vacío anterior, en vez de empujar al reloj.
     Row {
+        id: iconRow
+
+        anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: 0
+
+        // Zona de hover = la fila completa, incluida la parte que sobresale
+        // al revelarse. Colapsada es el rectángulo asignado (activos o la
+        // franja peek de 8 px junto al reloj); al expandirse, seguir el
+        // ratón sobre los iconos desplegados no dispara la retracción.
+        HoverHandler {
+            onHoveredChanged: {
+                if (compactRoot.launcher) {
+                    compactRoot.launcher.setAreaHovered(hovered);
+                }
+            }
+        }
 
         Item {
             width: (compactRoot.launcher && !compactRoot.launcher.revealed && compactRoot.launcher.activeCount === 0)
@@ -100,8 +110,8 @@ Item {
             alertActive: false
             clickable: true
             tip: launcher.recordingActive
-                ? i18n("Grabando la pantalla con Spectacle. Haz clic para ir a su botón «Terminar grabación» y guardar el vídeo.")
-                : i18n("Desactivada. Haz clic para grabar la pantalla con Spectacle; el vídeo se guardará en la carpeta «Videocapturas de pantalla» de tus Vídeos.")
+                ? i18n("Activada. Haz clic para ir a «Terminar grabación».")
+                : i18n("Desactivada. Haz clic para grabar la pantalla.")
             onClicked: launcher.onRecordingClicked()
         }
 
@@ -178,8 +188,8 @@ Item {
             alertActive: false
             clickable: true
             tip: launcher.stayAwakeActive
-                ? i18n("Activo: el equipo no se bloqueará ni suspenderá por inactividad mientras esté activado. Haz clic para permitir de nuevo el bloqueo por inactividad.")
-                : i18n("Desactivado: el equipo puede bloquearse o suspenderse por inactividad. Haz clic para mantenerlo despierto.")
+                ? i18n("Activo. Haz clic para desactivarlo.")
+                : i18n("Haz clic para mantener el equipo despierto.")
             onClicked: launcher.onStayAwakeClicked()
         }
     }
@@ -231,6 +241,33 @@ Item {
             border.width: slotRoot.clickable && slotRoot.activeFocus ? 1 : 0
         }
 
+        // Tooltip nativo de Plasma por icono (el mismo mecanismo que el
+        // resto del panel): dimensionado, ajuste de texto y posición
+        // estándar, sin cortes. Detrás de la MouseArea para no bloquear
+        // clic ni foco; se activa solo cuando el slot es visible.
+        // No se deja el disparo a su hoverEnterEvent: la MouseArea de arriba
+        // (hoverEnabled) se queda el hover y el ToolTipArea nunca lo recibe.
+        // Se conduce desde containsMouse con 450 ms de retardo. Ojo:
+        // `timeout` del ToolTipArea NO es ese retardo, es el tiempo tras el
+        // que el tooltip se oculta solo (por defecto -1: no se oculta).
+        PlasmaCore.ToolTipArea {
+            id: slotTip
+
+            anchors.fill: parent
+            z: -1
+            active: slotRoot.shown
+            location: Plasmoid.location
+            mainText: slotRoot.name
+            subText: slotRoot.tip
+        }
+
+        Timer {
+            id: tipDelay
+
+            interval: 450
+            onTriggered: slotTip.showToolTip()
+        }
+
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -238,18 +275,19 @@ Item {
             acceptedButtons: slotRoot.clickable ? Qt.LeftButton : Qt.NoButton
             cursorShape: slotRoot.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
+                slotTip.hideToolTip();
                 slotRoot.forceActiveFocus();
                 slotRoot.clicked();
             }
             onContainsMouseChanged: {
-                if (!compactRoot.launcher) {
-                    return;
-                }
                 if (containsMouse) {
-                    compactRoot.launcher.hoverIcon(slotRoot);
-                    compactRoot.launcher.setAreaHovered(true);
+                    if (compactRoot.launcher) {
+                        compactRoot.launcher.setAreaHovered(true);
+                    }
+                    tipDelay.restart();
                 } else {
-                    compactRoot.launcher.unhoverIcon(slotRoot);
+                    tipDelay.stop();
+                    slotTip.hideToolTip();
                 }
             }
         }
