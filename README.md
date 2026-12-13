@@ -32,11 +32,18 @@ Design Icons / Font Awesome utilizados están cubiertos).
 ## Tooltips y accesibilidad
 
 Cada icono tiene su propio tooltip nativo de Plasma
-(`PlasmaCore.ToolTipArea` por slot, el mismo mecanismo que el resto del
-panel): aparece a los 450 ms de pasar el ratón sobre un icono, con el
-**nombre del indicador como título** y la **descripción de su estado + qué
-hará el clic** como subtítulo (p. ej. «Luz nocturna — Activada: KWin está
+(`PlasmaCore.ToolTipArea` por slot, por encima del slot y sin MouseArea
+que le robe el hover — el mismo modelo que los subapplets de la bandeja
+de sistema): aparece al pasar el ratón sobre un icono, con el **nombre
+del indicador como título** y la **descripción de su estado + qué hará el
+clic** como subtítulo (p. ej. «Luz nocturna — Activada: KWin está
 aplicando el filtro cálido… Haz clic para desactivarla temporalmente»).
+Los `toolTip*` del applet se dejan vacíos: el tooltip del shell y los de
+los slots comparten la misma ventana. El clic de cada icono lo recoge un
+`TapHandler` del slot, no una `MouseArea`, para no robarle el hover al
+`ToolTipArea`. (Versión anterior, con el `ToolTipArea` debajo disparado
+a mano con `showToolTip()`: dejaba mudos los clics del panel a la derecha
+del widget, 2026-12-13.)
 El texto se actualiza en vivo si cambia el estado mientras está visible, y
 se oculta al salir o al hacer clic. Incluye datos útiles cuando existen:
 fichero del autologin, detalle de la sesión remota (IP/servicio), nº de
@@ -52,8 +59,8 @@ descripción accesible del widget resume los indicadores activos.
 ## Archivos
 
 - `contents/ui/main.qml` — estado, polls al backend, toggles, tooltip.
-- `contents/ui/CompactRepresentation.qml` — los 8 iconos, revelado al hover
-  y tooltip nativo por icono (`PlasmaCore.ToolTipArea`).
+- `contents/ui/CompactRepresentation.qml` — los 8 iconos, el revelado al
+  hover y el tooltip nativo por icono (`PlasmaCore.ToolTipArea`).
 - `contents/ui/ConfigGeneral.qml` + `contents/config/main.xml` — ajustes:
   `alwaysShow` y qué indicadores mostrar.
 - `contents/code/indicators.sh` — backend en shell (status-fast/slow/sudo,

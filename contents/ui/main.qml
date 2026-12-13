@@ -30,9 +30,10 @@ PlasmoidItem {
     Plasmoid.status: PlasmaCore.Types.PassiveStatus
     Plasmoid.icon: "notifications-disabled-symbolic"
     // Tooltip por icono: cada slot lleva su propio PlasmaCore.ToolTipArea
-    // (ver CompactRepresentation.qml), el mecanismo nativo de Plasma. No se
-    // usa el toolTip* de todo el applet para que no compita con él: el
-    // resumen general queda solo en Accessible.description.
+    // (ver CompactRepresentation.qml), como los subapplets de la bandeja.
+    // Los toolTip* del applet se dejan vacíos a propósito: el ToolTipArea
+    // del shell comparte la misma ventana de tooltip y, con textos, se la
+    // disputaría. El resumen general queda en Accessible.description.
 
     // --- Configuración (ajustes del widget) ----------------
     readonly property bool cfgAlwaysShow: Plasmoid.configuration.alwaysShow

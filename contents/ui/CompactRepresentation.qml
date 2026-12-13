@@ -241,54 +241,42 @@ Item {
             border.width: slotRoot.clickable && slotRoot.activeFocus ? 1 : 0
         }
 
-        // Tooltip nativo de Plasma por icono (el mismo mecanismo que el
-        // resto del panel): dimensionado, ajuste de texto y posición
-        // estándar, sin cortes. Detrás de la MouseArea para no bloquear
-        // clic ni foco; se activa solo cuando el slot es visible.
-        // No se deja el disparo a su hoverEnterEvent: la MouseArea de arriba
-        // (hoverEnabled) se queda el hover y el ToolTipArea nunca lo recibe.
-        // Se conduce desde containsMouse con 450 ms de retardo. Ojo:
-        // `timeout` del ToolTipArea NO es ese retardo, es el tiempo tras el
-        // que el tooltip se oculta solo (por defecto -1: no se oculta).
+        // Tooltip nativo por icono, como los subapplets de la bandeja: el
+        // ToolTipArea va por ENCIMA de todo el slot (z) y sin ninguna
+        // MouseArea sobre él que le robe el hover; muestra y oculta solo,
+        // con la espera global de Plasma. (Una versión anterior lo ponía
+        // debajo, z:-1, y lo disparaba a mano con showToolTip(): dejaba
+        // mudos los clics del panel a la derecha, 2026-12-13.)
         PlasmaCore.ToolTipArea {
             id: slotTip
 
             anchors.fill: parent
-            z: -1
+            z: 10
             active: slotRoot.shown
             location: Plasmoid.location
             mainText: slotRoot.name
             subText: slotRoot.tip
+
+            onContainsMouseChanged: {
+                if (containsMouse && compactRoot.launcher) {
+                    compactRoot.launcher.setAreaHovered(true);
+                }
+            }
         }
 
-        Timer {
-            id: tipDelay
-
-            interval: 450
-            onTriggered: slotTip.showToolTip()
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: slotRoot.shown
-            acceptedButtons: slotRoot.clickable ? Qt.LeftButton : Qt.NoButton
+        HoverHandler {
             cursorShape: slotRoot.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: {
+        }
+
+        // El clic lo recoge el TapHandler del slot (padre), no una
+        // MouseArea: así no le roba el hover al ToolTipArea de encima.
+        TapHandler {
+            acceptedButtons: Qt.LeftButton
+            enabled: slotRoot.clickable
+            onTapped: {
                 slotTip.hideToolTip();
                 slotRoot.forceActiveFocus();
                 slotRoot.clicked();
-            }
-            onContainsMouseChanged: {
-                if (containsMouse) {
-                    if (compactRoot.launcher) {
-                        compactRoot.launcher.setAreaHovered(true);
-                    }
-                    tipDelay.restart();
-                } else {
-                    tipDelay.stop();
-                    slotTip.hideToolTip();
-                }
             }
         }
 
